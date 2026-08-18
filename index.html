@@ -1,0 +1,1708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Wave Dash - Custom Level & Gravity Portals</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b18;font-family:system-ui,-apple-system,sans-serif}
+body{touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+
+#ui{position:fixed;inset:0;pointer-events:none;color:white}
+#score{position:absolute;top:14px;left:16px;font-weight:800;font-size:22px;text-shadow:0 2px 5px #000}
+
+#menu{
+  position:absolute;
+  inset:0;
+  background:rgba(7, 11, 24, 0.92);
+  backdrop-filter:blur(8px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  pointer-events:auto;
+  z-index:10;
+  padding:20px;
+  box-sizing:border-box;
+}
+#menu h1{margin:0;font-size:32px;font-weight:900;letter-spacing:1px;color:#5ce1e6}
+#menu .subtitle{font-size:13px;opacity:0.8;margin-bottom:4px;text-align:center}
+
+.option-group{display:flex;flex-direction:column;gap:4px;width:300px;text-align:left}
+.option-group label{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8a99ad}
+.btn-group{display:flex;gap:4px;flex-wrap:wrap}
+.btn-group button{
+  flex:1;
+  min-width:50px;
+  padding:8px 4px;
+  border-radius:8px;
+  border:2px solid #273d72;
+  background:#101830;
+  color:#fff;
+  font-weight:700;
+  font-size:11px;
+  cursor:pointer;
+  transition:all 0.15s ease;
+}
+.btn-group button.active{
+  background:#5ce1e6;
+  color:#070b18;
+  border-color:#5ce1e6;
+  box-shadow:0 0 10px rgba(92,225,230,0.4);
+}
+
+.option-group input[type="number"], .editor-field input[type="number"], .editor-field select {
+  width:100%;
+  padding:8px 12px;
+  border-radius:8px;
+  border:2px solid #273d72;
+  background:#101830;
+  color:#fff;
+  font-weight:700;
+  font-size:14px;
+  box-sizing:border-box;
+  outline:none;
+}
+
+button.primary-btn{
+  margin-top:6px;
+  width:300px;
+  padding:12px;
+  border:0;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:800;
+  background:#fff36a;
+  color:#101426;
+  cursor:pointer;
+  box-shadow:0 4px 15px rgba(255,243,106,0.3);
+}
+
+button.secondary-btn{
+  width:300px;
+  padding:10px;
+  border:2px solid #5ce1e6;
+  border-radius:10px;
+  font-size:14px;
+  font-weight:800;
+  background:transparent;
+  color:#5ce1e6;
+  cursor:pointer;
+}
+
+#editor-bar{
+  position:absolute;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  display:none;
+  align-items:center;
+  gap:6px;
+  background:rgba(16, 24, 48, 0.95);
+  padding:8px 12px;
+  border-radius:12px;
+  border:1px solid #273d72;
+  pointer-events:auto;
+  z-index:15;
+  max-width:95vw;
+  overflow-x:auto;
+}
+#editor-bar button{
+  padding:6px 10px;
+  border-radius:6px;
+  border:1px solid #273d72;
+  background:#070b18;
+  color:#fff;
+  font-weight:700;
+  font-size:12px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+#editor-bar button.active{
+  background:#5ce1e6;
+  color:#070b18;
+  border-color:#5ce1e6;
+}
+
+.editor-field{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  font-weight:700;
+  color:#8a99ad;
+  white-space:nowrap;
+  background:#070b18;
+  padding:4px 8px;
+  border-radius:6px;
+  border:1px solid #273d72;
+}
+.editor-field input, .editor-field select{
+  width:60px !important;
+  padding:2px 4px !important;
+  font-size:12px !important;
+  text-align:center;
+  color:#fff;
+  background:#101830;
+}
+
+#selection-panel{
+  position:absolute;
+  bottom:15px;
+  left:50%;
+  transform:translateX(-50%);
+  display:none;
+  align-items:center;
+  gap:10px;
+  background:rgba(16, 24, 48, 0.95);
+  padding:10px 16px;
+  border-radius:12px;
+  border:2px solid #5ce1e6;
+  pointer-events:auto;
+  z-index:15;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+}
+#selection-panel button{
+  padding:6px 12px;
+  border-radius:6px;
+  border:0;
+  font-weight:800;
+  font-size:12px;
+  cursor:pointer;
+}
+
+#nudge-controls{
+  position:absolute;
+  bottom:20px;
+  right:20px;
+  display:none;
+  grid-template-columns:repeat(3, 38px);
+  grid-template-rows:repeat(3, 38px);
+  gap:4px;
+  pointer-events:auto;
+  z-index:16;
+  background:rgba(16, 24, 48, 0.9);
+  padding:6px;
+  border-radius:12px;
+  border:2px solid #5ce1e6;
+  box-shadow:0 4px 15px rgba(0,0,0,0.6);
+}
+#nudge-controls button{
+  background:#101830;
+  border:1px solid #273d72;
+  color:#fff;
+  font-weight:bold;
+  font-size:16px;
+  border-radius:6px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  user-select:none;
+}
+#nudge-controls button:active{
+  background:#5ce1e6;
+  color:#070b18;
+}
+
+#hint{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  font-size:24px;
+  font-weight:800;
+  line-height:1.45;
+  display:none;
+}
+#hint small{font-size:14px;font-weight:500;opacity:.8}
+#game-over-actions{
+  margin-top:16px;
+  display:flex;
+  gap:10px;
+  justify-content:center;
+}
+#game-over-actions button{
+  pointer-events:auto;
+  border:0;
+  border-radius:10px;
+  padding:10px 18px;
+  font-size:15px;
+  font-weight:800;
+  cursor:pointer;
+}
+#restart-btn{background:#5ce1e6;color:#070b18}
+#menu-btn{background:#fff;color:#101426}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="ui">
+  <div id="score">0</div>
+
+  <div id="editor-bar">
+    <button id="editor-drag-mode-btn" style="background:#e67e22; color:#fff; border-color:#e67e22;">Mode: Place ✏️</button>
+    <button data-tool="select" style="background:#9b59b6; color:#fff; border-color:#9b59b6;">Select 🔍</button>
+    <button data-tool="block" class="active">Block 📦</button>
+    <button data-tool="slope" id="slope-btn">Slope ◢</button>
+    <button data-tool="spike" id="spike-btn">Spike ▲</button>
+    <button data-tool="small_spike" id="small-spike-btn">Small Spike ▴</button>
+    <button data-tool="portal">Mode Portal 🌀</button>
+    <button data-tool="gravity_portal">Gravity Portal 🙃</button>
+    <div class="editor-field">
+      <label for="gravity-portal-val">🙃 Grav:</label>
+      <select id="gravity-portal-val">
+        <option value="1">Normal (Down)</option>
+        <option value="-1">Inverted (Up)</option>
+      </select>
+    </div>
+    <button data-tool="orb_purple">Orb 🟣</button>
+    <button data-tool="orb_yellow">Orb 🟡</button>
+    <button data-tool="orb_red">Orb 🔴</button>
+    <button data-tool="orb_blue">Orb 🔵</button>
+    <button data-tool="orb_green">Orb 🟢</button>
+    <button data-tool="orb_black">Orb ⚫</button>
+    <div class="editor-field">
+      <label for="orb-buffer-val">🔮 Buffer:</label>
+      <select id="orb-buffer-val">
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </select>
+    </div>
+    <button id="rotate-btn">Rotate 🔄</button>
+    <div class="editor-field">
+      <label for="portal-mode-val">🌀 Mode:</label>
+      <select id="portal-mode-val">
+        <option value="cube">Cube</option>
+        <option value="robot">Robot</option>
+        <option value="ufo">UFO</option>
+        <option value="wave">Wave</option>
+        <option value="ship">Ship</option>
+        <option value="ball">Ball</option>
+        <option value="spider">Spider</option>
+        <option value="swing">Swing</option>
+      </select>
+    </div>
+    <button data-tool="speed">Speed Block ⚡</button>
+    <div class="editor-field">
+      <label for="speed-block-val">⚡ Spd:</label>
+      <input type="number" id="speed-block-val" value="3" min="0.1" max="10" step="0.5">
+    </div>
+    <div class="editor-field">
+      <label for="level-speed-input">Lvl Spd:</label>
+      <input type="number" id="level-speed-input" value="2" min="0.1" max="10" step="0.1">
+    </div>
+    <button data-tool="start">Start 🚩</button>
+    <button data-tool="end">End 🏁</button>
+    <button data-tool="erase">Erase ❌</button>
+    <button id="export-btn" style="background:#2ecc71; color:#fff; border-color:#2ecc71;">Export 💾</button>
+    <button id="import-btn" style="background:#3498db; color:#fff; border-color:#3498db;">Import 📂</button>
+    <button id="playtest-btn" style="background:#fff36a; color:#000;">PLAY ▶</button>
+    <button id="exit-editor-btn">Menu ☰</button>
+  </div>
+
+  <div id="selection-panel">
+    <span style="font-weight:800; font-size:13px; color:#5ce1e6;">Selected Object</span>
+    <div class="editor-field">
+      <label for="object-scale-input">Scale Size:</label>
+      <input type="number" id="object-scale-input" value="1.0" min="0.5" max="3.0" step="0.1">
+    </div>
+    <div class="editor-field" id="selected-buffer-field" style="display:none;">
+      <label for="selected-buffer-input">Bufferable:</label>
+      <select id="selected-buffer-input">
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </select>
+    </div>
+    <button id="delete-selected-btn" style="background:#e74c3c; color:#fff;">Delete 🗑️</button>
+  </div>
+
+  <div id="nudge-controls">
+    <div></div>
+    <button id="move-up-btn">⬆️</button>
+    <div></div>
+    <button id="move-left-btn">⬅️</button>
+    <div></div>
+    <button id="move-right-btn">➡️</button>
+    <div></div>
+    <button id="move-down-btn">⬇️</button>
+    <div></div>
+  </div>
+
+  <input type="file" id="import-file-input" accept=".json,text/plain" style="display:none">
+
+  <div id="menu">
+    <h1>WAVE DASH</h1>
+    <div class="subtitle">Customize game setup or level creation</div>
+
+    <div class="option-group">
+      <label>Physics Mode</label>
+      <div class="btn-group" id="mode-select">
+        <button data-val="wave" class="active">Wave</button>
+        <button data-val="ship">Ship</button>
+        <button data-val="cube">Cube</button>
+        <button data-val="robot">Robot</button>
+        <button data-val="ufo">UFO</button>
+        <button data-val="ball">Ball</button>
+        <button data-val="spider">Spider</button>
+        <button data-val="swing">Swing</button>
+      </div>
+    </div>
+
+    <div class="option-group">
+      <label for="level-speed-main">Level Speed Multiplier</label>
+      <input type="number" id="level-speed-main" value="2" min="0.1" max="10" step="0.1">
+    </div>
+
+    <button id="start-btn" class="primary-btn">PLAY CUSTOM LEVEL</button>
+    <button id="editor-btn" class="secondary-btn">LEVEL EDITOR ✏️</button>
+  </div>
+
+  <div id="hint">
+    <div id="hint-text">GAME OVER</div>
+    <div id="game-over-actions">
+      <button id="restart-btn">PLAY AGAIN</button>
+      <button id="menu-btn">MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const scoreEl=document.getElementById('score'),
+      menuEl=document.getElementById('menu'),
+      hintEl=document.getElementById('hint'),
+      hintText=document.getElementById('hint-text'),
+      editorBar=document.getElementById('editor-bar'),
+      startBtn=document.getElementById('start-btn'),
+      editorBtn=document.getElementById('editor-btn'),
+      exportBtn=document.getElementById('export-btn'),
+      importBtn=document.getElementById('import-btn'),
+      importFileInput=document.getElementById('import-file-input'),
+      playtestBtn=document.getElementById('playtest-btn'),
+      exitEditorBtn=document.getElementById('exit-editor-btn'),
+      restartBtn=document.getElementById('restart-btn'),
+      menuBtn=document.getElementById('menu-btn'),
+      slopeBtn=document.getElementById('slope-btn'),
+      spikeBtn=document.getElementById('spike-btn'),
+      smallSpikeBtn=document.getElementById('small-spike-btn'),
+      rotateBtn=document.getElementById('rotate-btn'),
+      levelSpeedMainInput=document.getElementById('level-speed-main'),
+      levelSpeedInput=document.getElementById('level-speed-input'),
+      speedBlockValInput=document.getElementById('speed-block-val'),
+      portalModeValSelect=document.getElementById('portal-mode-val'),
+      gravityPortalValSelect=document.getElementById('gravity-portal-val'),
+      orbBufferValSelect=document.getElementById('orb-buffer-val'),
+      dragModeBtn=document.getElementById('editor-drag-mode-btn'),
+      selectionPanel=document.getElementById('selection-panel'),
+      objectScaleInput=document.getElementById('object-scale-input'),
+      selectedBufferField=document.getElementById('selected-buffer-field'),
+      selectedBufferInput=document.getElementById('selected-buffer-input'),
+      deleteSelectedBtn=document.getElementById('delete-selected-btn'),
+      nudgeControls=document.getElementById('nudge-controls'),
+      moveUpBtn=document.getElementById('move-up-btn'),
+      moveDownBtn=document.getElementById('move-down-btn'),
+      moveLeftBtn=document.getElementById('move-left-btn'),
+      moveRightBtn=document.getElementById('move-right-btn');
+
+let W,H,dpr,playing=false,dead=false,holding=false,last=0,score=0;
+let inEditor = false;
+let mode='wave', initialSelectedMode='wave';
+let player, trail=[];
+
+let currentTool = 'block';
+let currentRot = 0;
+const SLOPE_ICONS = ['◢', '◣', '◤', '◥'];
+const SPIKE_ICONS = ['▲', '►', '▼', '◄'];
+
+let selectedObject = null;
+
+let editorDragMode = 'place';
+let editorCameraX = 0;
+let isInteractingInEditor = false;
+let lastPointerPos = { x: 0, y: 0 };
+
+let inputTriggered = false;
+
+let customLevel = {
+  startPos: { x: 3, y: 10 },
+  endPos: { x: 45, y: 10 },
+  levelSpeed: 2,
+  objects: []
+};
+
+let currentSpeed = 400;
+
+const BLOCK_SIZE = 32;
+const BORDER_HEIGHT = 5;
+
+// Geometry-Dash-inspired physics tuning.
+// These are intentionally kept in one place so the feel can be tuned without
+// rewriting the game loop. GD is proprietary, so these are close behavioral
+// approximations rather than copied engine constants.
+const GD_PHYSICS = {
+  // Wave: direction changes immediately while horizontal speed stays constant.
+  // 1.0 means a 45-degree wave at the normal speed.
+  waveVerticalRatio: 1.0,
+
+  // Grounded jump physics.
+  gravity: 2600,
+  cubeJumpSpeed: Math.sqrt(0.66) * 720,
+
+  // Robot: holding extends the jump for a short, controllable window.
+  robotJumpSpeed: Math.sqrt(0.66) * 720 * 0.75,
+  robotHoldTime: 0.20,
+
+  // Ship/UFO use acceleration rather than teleporting vertical velocity.
+  shipGravity: 1450,
+  shipThrust: 2050,
+  shipMaxFall: 780,
+  shipMaxRise: 780,
+
+  ufoGravity: 2200,
+  ufoJumpSpeed: 760,
+  ufoMaxFall: 900,
+  ufoMaxRise: 900,
+
+  // Ball / Spider / Swing
+  ballGravity: 2600,
+  ballFlipSpeed: 760,
+  spiderJumpSpeed: 820,
+  swingGravity: 2100,
+  swingThrust: 2300,
+  swingMaxSpeed: 1050,
+
+  // Prevent large frame-time jumps from changing the feel.
+  maxFrameDt: 1 / 60,
+  physicsSteps: 2
+};
+
+const GRAVITY = GD_PHYSICS.gravity;
+const BASE_CUBE_JUMP = -GD_PHYSICS.cubeJumpSpeed;
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  c.width=Math.floor(W*dpr); c.height=Math.floor(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize); resize();
+
+function setupGroup(id, callback) {
+  document.querySelectorAll(`#${id} button`).forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      callback(b.dataset.val);
+    });
+  });
+}
+
+setupGroup('mode-select', val => { mode = val; initialSelectedMode = val; });
+
+function updateRotatedButtonText() {
+  slopeBtn.textContent = `Slope ${SLOPE_ICONS[currentRot]}`;
+  spikeBtn.textContent = `Spike ${SPIKE_ICONS[currentRot]}`;
+  smallSpikeBtn.textContent = `Small Spike ${SPIKE_ICONS[currentRot]}`;
+}
+
+function updateSelectionUI() {
+  if (selectedObject && inEditor) {
+    objectScaleInput.value = selectedObject.scale || 1.0;
+    
+    if (selectedObject.type && selectedObject.type.startsWith('orb_')) {
+      selectedBufferField.style.display = 'flex';
+      selectedBufferInput.value = selectedObject.bufferable !== false ? "true" : "false";
+    } else {
+      selectedBufferField.style.display = 'none';
+    }
+
+    selectionPanel.style.display = 'flex';
+    nudgeControls.style.display = 'grid';
+  } else {
+    selectionPanel.style.display = 'none';
+    nudgeControls.style.display = 'none';
+  }
+}
+
+document.querySelectorAll('#editor-bar button[data-tool]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#editor-bar button[data-tool]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    currentTool = b.dataset.tool;
+
+    if (currentTool !== 'select') {
+      selectedObject = null;
+      updateSelectionUI();
+    }
+  });
+});
+
+rotateBtn.addEventListener('click', () => {
+  currentRot = (currentRot + 1) % 4;
+  updateRotatedButtonText();
+});
+
+dragModeBtn.addEventListener('click', () => {
+  if (editorDragMode === 'place') {
+    editorDragMode = 'pan';
+    dragModeBtn.textContent = 'Mode: Pan ✋';
+    dragModeBtn.style.background = '#8e44ad';
+    dragModeBtn.style.borderColor = '#8e44ad';
+  } else {
+    editorDragMode = 'place';
+    dragModeBtn.textContent = 'Mode: Place ✏️';
+    dragModeBtn.style.background = '#e67e22';
+    dragModeBtn.style.borderColor = '#e67e22';
+  }
+});
+
+levelSpeedInput.addEventListener('change', () => {
+  customLevel.levelSpeed = Math.max(0.1, parseFloat(levelSpeedInput.value) || 2);
+  levelSpeedMainInput.value = customLevel.levelSpeed;
+});
+
+levelSpeedMainInput.addEventListener('change', () => {
+  customLevel.levelSpeed = Math.max(0.1, parseFloat(levelSpeedMainInput.value) || 2);
+  levelSpeedInput.value = customLevel.levelSpeed;
+});
+
+objectScaleInput.addEventListener('input', () => {
+  if (selectedObject) {
+    selectedObject.scale = Math.min(3.0, Math.max(0.5, parseFloat(objectScaleInput.value) || 1.0));
+  }
+});
+
+selectedBufferInput.addEventListener('change', () => {
+  if (selectedObject && selectedObject.type && selectedObject.type.startsWith('orb_')) {
+    selectedObject.bufferable = selectedBufferInput.value === 'true';
+  }
+});
+
+deleteSelectedBtn.addEventListener('click', () => {
+  if (selectedObject) {
+    customLevel.objects = customLevel.objects.filter(o => o !== selectedObject);
+    selectedObject = null;
+    updateSelectionUI();
+  }
+});
+
+function moveSelectedObject(dx, dy) {
+  if (selectedObject) {
+    selectedObject.gridX = Math.max(0, selectedObject.gridX + dx);
+    selectedObject.gridY = Math.max(0, selectedObject.gridY + dy);
+  }
+}
+
+moveUpBtn.addEventListener('click', () => moveSelectedObject(0, -1));
+moveDownBtn.addEventListener('click', () => moveSelectedObject(0, 1));
+moveLeftBtn.addEventListener('click', () => moveSelectedObject(-1, 0));
+moveRightBtn.addEventListener('click', () => moveSelectedObject(1, 0));
+
+exportBtn.addEventListener('click', () => {
+  customLevel.levelSpeed = Math.max(0.1, parseFloat(levelSpeedInput.value) || 2);
+  const jsonStr = JSON.stringify(customLevel, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'custom_level.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+importBtn.addEventListener('click', () => {
+  importFileInput.click();
+});
+
+importFileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    try {
+      const data = JSON.parse(evt.target.result);
+      if (data && data.startPos && data.endPos && Array.isArray(data.objects)) {
+        customLevel = data;
+        levelSpeedInput.value = customLevel.levelSpeed || 2;
+        levelSpeedMainInput.value = customLevel.levelSpeed || 2;
+        alert('Level imported successfully! 🎉');
+      } else {
+        alert('Invalid level format!');
+      }
+    } catch (err) {
+      alert('Error parsing JSON level file!');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+function reset(){
+  inEditor = false;
+  editorBar.style.display = 'none';
+  selectedObject = null;
+  updateSelectionUI();
+
+  trail = [];
+  score = 0;
+
+  mode = initialSelectedMode;
+
+  if (customLevel.objects) {
+    customLevel.objects.forEach(o => o.used = false);
+  }
+
+  const customSpd = Math.max(0.1, parseFloat(levelSpeedInput.value) || customLevel.levelSpeed || 2);
+  customLevel.levelSpeed = customSpd;
+  currentSpeed = 250 + (customSpd * 100);
+
+  playing = true;
+  dead = false;
+  holding = false;
+  inputTriggered = false;
+  scoreEl.textContent = '0';
+  scoreEl.style.display = 'block';
+  hintEl.style.display = 'none';
+  menuEl.style.display = 'none';
+
+  player = createPlayer(
+    customLevel.startPos.x * BLOCK_SIZE + 16, 
+    customLevel.startPos.y * BLOCK_SIZE + 16
+  );
+}
+
+function createPlayer(x, y) {
+  return {
+    x: x,
+    y: y,
+    vy: 0,
+    size: 14,
+    grounded: false,
+    rotation: 0,
+    gravityDir: 1, // 1 = normal (down), -1 = inverted (up)
+    robotTimer: 0,
+    // Swing toggles between accelerating "up" and accelerating "down" on
+    // each tap, rather than reacting to a held button like the ship does.
+    swingUp: false,
+    // Used to avoid repeated portal/orb activation while the player overlaps
+    // an object for multiple frames.
+    lastPortalId: null
+  };
+}
+
+function openEditor() {
+  inEditor = true;
+  playing = false;
+  menuEl.style.display = 'none';
+  hintEl.style.display = 'none';
+  scoreEl.style.display = 'none';
+  editorBar.style.display = 'flex';
+  editorCameraX = 0;
+  levelSpeedInput.value = customLevel.levelSpeed || 2;
+  updateSelectionUI();
+}
+
+function handleEditorClick(screenX, screenY) {
+  const worldX = screenX + editorCameraX;
+  const gridX = Math.floor(worldX / BLOCK_SIZE);
+  const gridY = Math.floor(screenY / BLOCK_SIZE);
+
+  if (gridX < 0 || gridY < 0 || gridY >= Math.floor((H - BORDER_HEIGHT) / BLOCK_SIZE)) return;
+
+  if (currentTool === 'select') {
+    const clickedObj = customLevel.objects.find(o => o.gridX === gridX && o.gridY === gridY);
+    selectedObject = clickedObj || null;
+    updateSelectionUI();
+    return;
+  }
+
+  if (currentTool === 'start') {
+    customLevel.startPos = { x: gridX, y: gridY };
+  } else if (currentTool === 'end') {
+    customLevel.endPos = { x: gridX, y: gridY };
+  } else if (currentTool === 'erase') {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+  } else if (currentTool === 'speed') {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+    const targetSpd = Math.max(0.1, parseFloat(speedBlockValInput.value) || 3);
+    customLevel.objects.push({ gridX, gridY, type: 'speed', speedVal: targetSpd, scale: 1.0 });
+  } else if (currentTool === 'portal') {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+    customLevel.objects.push({ gridX, gridY, type: 'portal', portalMode: portalModeValSelect.value, scale: 1.0 });
+  } else if (currentTool === 'gravity_portal') {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+    const gravDir = parseInt(gravityPortalValSelect.value) || 1;
+    customLevel.objects.push({ gridX, gridY, type: 'gravity_portal', gravityDir: gravDir, scale: 1.0 });
+  } else if (currentTool.startsWith('orb_')) {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+    const isBufferable = orbBufferValSelect.value === 'true';
+    customLevel.objects.push({ gridX, gridY, type: currentTool, bufferable: isBufferable, scale: 1.0 });
+  } else {
+    customLevel.objects = customLevel.objects.filter(o => !(o.gridX === gridX && o.gridY === gridY));
+    customLevel.objects.push({ gridX, gridY, type: currentTool, rot: currentRot, scale: 1.0 });
+  }
+}
+
+function inputDown(e){
+  if(e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.closest('#menu') || e.target.closest('#editor-bar') || e.target.closest('#selection-panel') || e.target.closest('#nudge-controls')) return;
+  e.preventDefault();
+
+  if (inEditor) {
+    isInteractingInEditor = true;
+    lastPointerPos = { x: e.clientX, y: e.clientY };
+
+    if (editorDragMode === 'place') {
+      const rect = c.getBoundingClientRect();
+      handleEditorClick(e.clientX - rect.left, e.clientY - rect.top);
+    }
+    return;
+  }
+
+  if(dead) return;
+  holding = true;
+  inputTriggered = true;
+
+  // Instant Click Impulse for UFO (Requires separate click every time)
+  if (mode === 'ufo' && player) {
+    player.vy = BASE_CUBE_JUMP * 0.7 * player.gravityDir;
+    player.grounded = false;
+  }
+}
+
+function inputMove(e) {
+  if (inEditor && isInteractingInEditor) {
+    const rect = c.getBoundingClientRect();
+    
+    if (editorDragMode === 'pan') {
+      const dx = e.clientX - lastPointerPos.x;
+      editorCameraX -= dx;
+      editorCameraX = Math.max(0, editorCameraX);
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+    } else if (editorDragMode === 'place' && currentTool !== 'select') {
+      handleEditorClick(e.clientX - rect.left, e.clientY - rect.top);
+    }
+  }
+}
+
+function inputUp(e){
+  if(e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  e.preventDefault();
+
+  if (inEditor && isInteractingInEditor) {
+    isInteractingInEditor = false;
+    return;
+  }
+
+  holding = false;
+  inputTriggered = false;
+
+  if (mode === 'robot' && player) {
+    player.robotTimer = 0;
+  }
+}
+
+c.addEventListener('pointerdown', inputDown);
+c.addEventListener('pointermove', inputMove);
+c.addEventListener('pointerup', inputUp);
+c.addEventListener('pointercancel', inputUp);
+c.addEventListener('pointerleave', inputUp);
+
+addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+  if (e.code === 'Space' || e.key.toLowerCase() === 'w') {
+    e.preventDefault();
+    if (!e.repeat && playing && !dead) inputDown(e);
+  }
+  if (inEditor) {
+    if (e.key === 'ArrowRight') editorCameraX += BLOCK_SIZE * 2;
+    if (e.key === 'ArrowLeft') editorCameraX = Math.max(0, editorCameraX - BLOCK_SIZE * 2);
+  }
+});
+
+addEventListener('keyup', e => {
+  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+  if (e.code === 'Space' || e.key.toLowerCase() === 'w') {
+    e.preventDefault();
+    inputUp(e);
+  }
+});
+
+startBtn.addEventListener('click', reset);
+editorBtn.addEventListener('click', openEditor);
+playtestBtn.addEventListener('click', reset);
+exitEditorBtn.addEventListener('click', () => {
+  inEditor = false;
+  editorBar.style.display = 'none';
+  updateSelectionUI();
+  menuEl.style.display = 'flex';
+});
+
+restartBtn.addEventListener('click', reset);
+menuBtn.addEventListener('click', () => {
+  hintEl.style.display = 'none';
+  menuEl.style.display = 'flex';
+  playing = false;
+});
+
+function hit(){
+  dead = true;
+  playing = false;
+  holding = false;
+  hintText.innerHTML = 'GAME OVER<br><small>Score: ' + score + '</small>';
+  hintEl.style.display = 'block';
+}
+
+function win(){
+  dead = true;
+  playing = false;
+  holding = false;
+  hintText.innerHTML = 'LEVEL COMPLETE! 🎉<br><small>Score: ' + score + '</small>';
+  hintEl.style.display = 'block';
+}
+
+function checkSlopeCollision(px, py, pr, bx, by, bw, bh, rot) {
+  const samplePoints = [
+    {x: px, y: py},
+    {x: px - pr * 0.7, y: py - pr * 0.7},
+    {x: px + pr * 0.7, y: py - pr * 0.7},
+    {x: px - pr * 0.7, y: py + pr * 0.7},
+    {x: px + pr * 0.7, y: py + pr * 0.7}
+  ];
+
+  for (let pt of samplePoints) {
+    if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) {
+      let rx = (pt.x - bx) / bw;
+      let ry = (pt.y - by) / bh;
+      let insideSlope = false;
+
+      if (rot === 0) insideSlope = (ry > (1 - rx) + 0.02);
+      else if (rot === 1) insideSlope = (ry > rx + 0.02);
+      else if (rot === 2) insideSlope = (ry < (1 - rx) - 0.02);
+      else if (rot === 3) insideSlope = (ry < rx - 0.02);
+
+      if (insideSlope) return true;
+    }
+  }
+  return false;
+}
+
+function checkSpikeCollision(px, py, pr, bx, by, bw, bh, rot, isSmall) {
+  const h = isSmall ? bh / 2 : bh;
+  const offY = isSmall ? (rot === 2 ? 0 : bh / 2) : 0;
+
+  const inset = 4;
+  const pMinX = px - pr + inset, pMaxX = px + pr - inset;
+  const pMinY = py - pr + inset, pMaxY = py + pr - inset;
+
+  const sMinX = bx + inset, sMaxX = bx + bw - inset;
+  const sMinY = by + offY + inset, sMaxY = by + offY + h - inset;
+
+  return (pMaxX > sMinX && pMinX < sMaxX && pMaxY > sMinY && pMinY < sMaxY);
+}
+
+function update(dt){
+  if(!playing || inEditor || !player) return;
+
+  // Use a small fixed-ish step. This makes the physics much less sensitive to
+  // Safari/iPad frame-rate changes and gives collision detection more stable
+  // results.
+  const stepCount = Math.min(GD_PHYSICS.physicsSteps, Math.max(1, Math.ceil(dt / GD_PHYSICS.maxFrameDt)));
+  const stepDt = dt / stepCount;
+
+  for(let step = 0; step < stepCount; step++){
+    if(!playing || dead) return;
+    simulatePhysicsStep(stepDt);
+  }
+}
+
+function simulatePhysicsStep(dt){
+  const gDir = player.gravityDir;
+
+  // ------------------------------------------------------------
+  // GAMEMODE PHYSICS
+  // ------------------------------------------------------------
+  if (mode === 'wave') {
+    // GD wave has no acceleration: holding/releasing immediately changes
+    // the vertical direction. Horizontal and vertical components remain
+    // constant, producing the characteristic straight 45° diagonals.
+    const waveSpeed = currentSpeed * GD_PHYSICS.waveVerticalRatio;
+    player.vy = (holding ? -waveSpeed : waveSpeed) * gDir;
+    player.grounded = false;
+
+  } else if (mode === 'ship') {
+    // Ship is acceleration based. Releasing does NOT instantly stop the
+    // vertical motion; thrust changes the acceleration.
+    const accel = holding
+      ? -GD_PHYSICS.shipThrust * gDir
+      :  GD_PHYSICS.shipGravity * gDir;
+
+    player.vy += accel * dt;
+    player.vy = Math.max(
+      -GD_PHYSICS.shipMaxRise,
+      Math.min(GD_PHYSICS.shipMaxFall, player.vy)
+    );
+
+  } else if (mode === 'cube') {
+    if (player.grounded) {
+      player.vy = 0;
+
+      // A cube jump is a press event, not a "hold every frame" event.
+      if (inputTriggered) {
+        player.vy = BASE_CUBE_JUMP * gDir;
+        player.grounded = false;
+        inputTriggered = false;
+      }
+
+      // Snap the cube to the nearest 90° orientation on the ground.
+      player.rotation =
+        Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+    } else {
+      player.vy += GRAVITY * gDir * dt;
+      player.vy = Math.max(-1150, Math.min(1150, player.vy));
+      player.rotation += Math.PI * 4.5 * dt * gDir;
+    }
+
+  } else if (mode === 'robot') {
+    if (player.grounded) {
+      player.vy = 0;
+      player.rotation =
+        Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+
+      if (inputTriggered) {
+        player.vy = -GD_PHYSICS.robotJumpSpeed * gDir;
+        player.robotTimer = GD_PHYSICS.robotHoldTime;
+        player.grounded = false;
+        inputTriggered = false;
+      }
+    } else {
+      // Holding immediately after the jump gives the robot its variable
+      // jump height. Once the timer expires, gravity takes over.
+      if (holding && player.robotTimer > 0) {
+        player.robotTimer -= dt;
+        player.vy = -GD_PHYSICS.robotJumpSpeed * gDir;
+      } else {
+        player.robotTimer = 0;
+        player.vy += GRAVITY * gDir * dt;
+      }
+
+      player.vy = Math.max(-1150, Math.min(1150, player.vy));
+      player.rotation += Math.PI * 4.5 * dt * gDir;
+    }
+
+  } else if (mode === 'ufo') {
+    // UFO: each press gives an impulse; gravity acts continuously.
+    player.vy += GD_PHYSICS.ufoGravity * gDir * dt;
+
+    if (inputTriggered) {
+      player.vy = -GD_PHYSICS.ufoJumpSpeed * gDir;
+      inputTriggered = false;
+    }
+
+    player.vy = Math.max(
+      -GD_PHYSICS.ufoMaxRise,
+      Math.min(GD_PHYSICS.ufoMaxFall, player.vy)
+    );
+
+    player.rotation = Math.atan2(player.vy * gDir, 500);
+
+  } else if (mode === 'ball') {
+    // Ball: gravity continuously acts. A press only flips gravity while
+    // the ball is touching a surface — you can't flip freely mid-air.
+    player.vy += GRAVITY * gDir * dt;
+
+    if (player.grounded && inputTriggered) {
+      player.gravityDir *= -1;
+      player.vy = -GD_PHYSICS.ballFlipSpeed * player.gravityDir;
+      player.grounded = false;
+      inputTriggered = false;
+    }
+
+    player.vy = Math.max(-1050, Math.min(1050, player.vy));
+    player.rotation += Math.PI * 3.5 * dt * gDir;
+
+  } else if (mode === 'spider') {
+    // Spider: a press teleports/jumps to the opposite surface, but only
+    // works while standing on a surface — it can't be spammed mid-air.
+    // Mirrors the cube/robot grounded check so a tap just before landing
+    // is still buffered and fires the instant you touch down.
+    if (player.grounded) {
+      if (inputTriggered) {
+        player.gravityDir *= -1;
+        player.vy = -GD_PHYSICS.spiderJumpSpeed * player.gravityDir;
+        player.grounded = false;
+        inputTriggered = false;
+      }
+    } else {
+      player.vy += GRAVITY * gDir * dt;
+    }
+
+    player.vy = Math.max(-1100, Math.min(1100, player.vy));
+    player.rotation = player.gravityDir === 1 ? 0 : Math.PI;
+
+  } else if (mode === 'swing') {
+    // Swing: unlike the ship, this isn't hold-to-thrust. Each tap TOGGLES
+    // a persistent direction, and it keeps accelerating that way until the
+    // next tap — you don't need to hold the button down to keep rising.
+    if (inputTriggered) {
+      player.swingUp = !player.swingUp;
+      inputTriggered = false;
+    }
+
+    const accel = player.swingUp
+      ? -GD_PHYSICS.swingThrust * gDir
+      :  GD_PHYSICS.swingGravity * gDir;
+
+    player.vy += accel * dt;
+    player.vy = Math.max(
+      -GD_PHYSICS.swingMaxSpeed,
+      Math.min(GD_PHYSICS.swingMaxSpeed, player.vy)
+    );
+
+    player.rotation = Math.atan2(player.vy * gDir, 500);
+  }
+
+  // ------------------------------------------------------------
+  // MOVEMENT
+  // ------------------------------------------------------------
+  const oldX = player.x;
+  const oldY = player.y;
+
+  player.y += player.vy * dt;
+  player.x += currentSpeed * dt;
+
+  // Trail
+  trail.unshift({x: player.x, y: player.y});
+  if(trail.length > 35) trail.pop();
+
+  // ------------------------------------------------------------
+  // SCREEN BOUNDS
+  // ------------------------------------------------------------
+  const floorY = H - BORDER_HEIGHT - player.size;
+  const ceilingY = BORDER_HEIGHT + player.size;
+
+  if (player.y >= floorY) {
+    if (gDir === 1 && (mode === 'cube' || mode === 'robot' || mode === 'ufo' || mode === 'ball' || mode === 'spider')) {
+      player.y = floorY;
+      player.vy = 0;
+      player.grounded = true;
+    } else {
+      hit(); return;
+    }
+  } else if (player.y <= ceilingY) {
+    if (gDir === -1 && (mode === 'cube' || mode === 'robot' || mode === 'ufo' || mode === 'ball' || mode === 'spider')) {
+      player.y = ceilingY;
+      player.vy = 0;
+      player.grounded = true;
+    } else {
+      hit(); return;
+    }
+  }
+
+  // ------------------------------------------------------------
+  // LEVEL END
+  // ------------------------------------------------------------
+  const endX = customLevel.endPos.x * BLOCK_SIZE;
+  if (player.x >= endX) {
+    win(); return;
+  }
+
+  let currentlyOnBlock = false;
+
+  // ------------------------------------------------------------
+  // OBJECT COLLISIONS / TRIGGERS
+  // ------------------------------------------------------------
+  for (let obj of customLevel.objects) {
+    const scale = obj.scale || 1.0;
+    const bw = BLOCK_SIZE * scale;
+    const bh = BLOCK_SIZE * scale;
+    const bx = obj.gridX * BLOCK_SIZE;
+    const by = obj.gridY * BLOCK_SIZE;
+
+    // Slightly generous broad-phase, followed by exact checks below.
+    if (
+      player.x + player.size < bx ||
+      player.x - player.size > bx + bw
+    ) continue;
+
+    if (obj.type === 'block') {
+      if (mode === 'wave') {
+        if (
+          player.y + player.size > by &&
+          player.y - player.size < by + bh
+        ) {
+          hit(); return;
+        }
+      } else {
+        const feetY = player.y + (gDir === 1 ? player.size : -player.size);
+
+        if (gDir === 1 && player.vy >= 0 && feetY >= by && feetY <= by + 18) {
+          player.y = by - player.size;
+          player.vy = 0;
+          player.grounded = true;
+          currentlyOnBlock = true;
+        } else if (
+          gDir === -1 &&
+          player.vy <= 0 &&
+          feetY <= by + bh &&
+          feetY >= by + bh - 18
+        ) {
+          player.y = by + bh + player.size;
+          player.vy = 0;
+          player.grounded = true;
+          currentlyOnBlock = true;
+        } else if (
+          player.y + player.size > by + 4 &&
+          player.y - player.size < by + bh - 4
+        ) {
+          hit(); return;
+        }
+      }
+
+    } else if (
+      player.y + player.size > by &&
+      player.y - player.size < by + bh
+    ) {
+      if (obj.type === 'slope') {
+        if (checkSlopeCollision(
+          player.x, player.y, player.size,
+          bx, by, bw, bh, obj.rot || 0
+        )) {
+          hit(); return;
+        }
+
+      } else if (obj.type === 'spike' || obj.type === 'small_spike') {
+        if (checkSpikeCollision(
+          player.x, player.y, player.size,
+          bx, by, bw, bh, obj.rot || 0,
+          obj.type === 'small_spike'
+        )) {
+          hit(); return;
+        }
+
+      } else if (obj.type === 'portal') {
+        // A portal should only activate once while the player is crossing it.
+        if (obj.portalMode && mode !== obj.portalMode) {
+          mode = obj.portalMode;
+          player.rotation = 0;
+          player.robotTimer = 0;
+          player.swingUp = false;
+          player.lastPortalId = obj;
+          player.vy = 0;
+          inputTriggered = false;
+        }
+
+      } else if (obj.type === 'gravity_portal') {
+        if (obj.gravityDir && player.gravityDir !== obj.gravityDir) {
+          player.gravityDir = obj.gravityDir;
+          player.vy = 0;
+          player.grounded = false;
+          inputTriggered = false;
+        }
+
+      } else if (obj.type.startsWith('orb_')) {
+        const isBufferable = obj.bufferable !== false;
+        const canTrigger = isBufferable ? holding : inputTriggered;
+
+        if (canTrigger && !obj.used) {
+          obj.used = true;
+          inputTriggered = false;
+
+          let multiplier = 1.0;
+          if (obj.type === 'orb_purple') multiplier = Math.sqrt(0.5);
+          else if (obj.type === 'orb_yellow') multiplier = 1.0;
+          else if (obj.type === 'orb_red') multiplier = Math.sqrt(2.0);
+          else if (obj.type === 'orb_blue') {
+            // Blue orb flips gravity.
+            player.gravityDir *= -1;
+            player.vy = 0;
+            player.grounded = false;
+            return;
+          } else if (obj.type === 'orb_green') {
+            // Green orb flips gravity while preserving a strong jump impulse.
+            player.gravityDir *= -1;
+            player.vy = -BASE_CUBE_JUMP * 0.92 * player.gravityDir;
+            player.grounded = false;
+            return;
+          } else if (obj.type === 'orb_black') {
+            // Black orb gives a downward-style impulse relative to gravity.
+            player.vy = BASE_CUBE_JUMP * 0.72 * gDir;
+            player.grounded = false;
+            return;
+          }
+
+          player.vy = BASE_CUBE_JUMP * multiplier * gDir;
+          player.grounded = false;
+        }
+
+      } else if (obj.type === 'speed') {
+        const targetSpd = obj.speedVal || 3;
+        currentSpeed = 250 + (targetSpd * 100);
+      }
+    }
+  }
+
+  if (
+    (mode === 'cube' || mode === 'robot' || mode === 'ufo' || mode === 'ball' || mode === 'spider') &&
+    !currentlyOnBlock
+  ) {
+    if (
+      gDir === 1 &&
+      player.y + player.size < H - BORDER_HEIGHT
+    ) player.grounded = false;
+
+    if (
+      gDir === -1 &&
+      player.y - player.size > BORDER_HEIGHT
+    ) player.grounded = false;
+  }
+}
+
+
+function drawSlope(ctx, bx, by, bw, bh, rot) {
+  ctx.beginPath();
+  if (rot === 0) { // ◢
+    ctx.moveTo(bx + bw, by);
+    ctx.lineTo(bx + bw, by + bh);
+    ctx.lineTo(bx, by + bh);
+  } else if (rot === 1) { // ◣
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + bw, by + bh);
+    ctx.lineTo(bx, by + bh);
+  } else if (rot === 2) { // ◤
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + bw, by);
+    ctx.lineTo(bx, by + bh);
+  } else if (rot === 3) { // ◥
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + bw, by);
+    ctx.lineTo(bx + bw, by + bh);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawSpike(ctx, bx, by, bw, bh, rot, isSmall) {
+  const h = isSmall ? bh / 2 : bh;
+  const offY = isSmall ? (rot === 2 ? 0 : bh / 2) : 0;
+
+  ctx.save();
+  ctx.translate(bx + bw / 2, by + offY + h / 2);
+  ctx.rotate((rot || 0) * (Math.PI / 2));
+
+  ctx.beginPath();
+  ctx.moveTo(0, -h / 2);
+  ctx.lineTo(bw / 2, h / 2);
+  ctx.lineTo(-bw / 2, h / 2);
+  ctx.closePath();
+
+  ctx.fillStyle = '#e74c3c';
+  ctx.strokeStyle = '#ff7675';
+  ctx.lineWidth = 2;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawOrb(ctx, bx, by, bw, bh, type, used, bufferable) {
+  ctx.save();
+  ctx.translate(bx + bw / 2, by + bh / 2);
+
+  let glowColor = '#6c5ce7';
+  if (type === 'orb_purple') glowColor = '#a29bfe';
+  else if (type === 'orb_yellow') glowColor = '#fdcb6e';
+  else if (type === 'orb_red') glowColor = '#d63031';
+  else if (type === 'orb_blue') glowColor = '#3498db';
+  else if (type === 'orb_green') glowColor = '#2ecc71';
+  else if (type === 'orb_black') glowColor = '#111111';
+
+  ctx.strokeStyle = used ? 'rgba(255,255,255,0.2)' : glowColor;
+  ctx.lineWidth = 2;
+  
+  if (bufferable === false) {
+    ctx.setLineDash([4, 4]); // Dashed outer ring for non-bufferable
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, 0, bw * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]); // Reset line dash
+
+  ctx.beginPath();
+  ctx.arc(0, 0, bw * 0.28, 0, Math.PI * 2);
+  ctx.fillStyle = used ? '#636e72' : glowColor;
+  ctx.shadowBlur = used ? 0 : 12;
+  ctx.shadowColor = glowColor;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPortal(ctx, bx, by, bw, bh, pMode) {
+  ctx.save();
+  ctx.translate(bx + bw / 2, by + bh / 2);
+
+  let pColor = '#00cec9';
+  if (pMode === 'wave') pColor = '#5ce1e6';
+  else if (pMode === 'ship') pColor = '#e67e22';
+  else if (pMode === 'cube') pColor = '#9b59b6';
+  else if (pMode === 'robot') pColor = '#e74c3c';
+  else if (pMode === 'ufo') pColor = '#2ecc71';
+
+  ctx.strokeStyle = pColor;
+  ctx.lineWidth = 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  
+  ctx.beginPath();
+  ctx.ellipse(0, 0, bw * 0.4, bh * 0.48, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(pMode ? pMode.toUpperCase() : 'PORTAL', 0, 0);
+
+  ctx.restore();
+}
+
+function drawGravityPortal(ctx, bx, by, bw, bh, gravDir) {
+  ctx.save();
+  ctx.translate(bx + bw / 2, by + bh / 2);
+
+  let pColor = gravDir === -1 ? '#f1c40f' : '#3498db';
+
+  ctx.strokeStyle = pColor;
+  ctx.lineWidth = 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  
+  ctx.beginPath();
+  ctx.ellipse(0, 0, bw * 0.4, bh * 0.48, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = pColor;
+  ctx.font = 'bold 16px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(gravDir === -1 ? '▲' : '▼', 0, 0);
+
+  ctx.restore();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#08112b'); g.addColorStop(1,'#11183b');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  let camX = 0;
+  if (inEditor) {
+    camX = -editorCameraX;
+  } else if (player) {
+    camX = -player.x + W * 0.22;
+  }
+  ctx.translate(camX, 0);
+
+  // Background Grid
+  ctx.strokeStyle = 'rgba(120,160,255,.08)'; ctx.lineWidth = 1;
+  for(let x=0; x<W * 10; x+=BLOCK_SIZE){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y=0; y<H; y+=BLOCK_SIZE){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W * 10,y); ctx.stroke(); }
+
+  // Level Objects
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(customLevel.startPos.x * BLOCK_SIZE, customLevel.startPos.y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+  
+  ctx.fillStyle = '#e74c3c';
+  ctx.fillRect(customLevel.endPos.x * BLOCK_SIZE, 0, 8, H);
+
+  for (let obj of customLevel.objects) {
+    const scale = obj.scale || 1.0;
+    const bw = BLOCK_SIZE * scale;
+    const bh = BLOCK_SIZE * scale;
+    const bx = obj.gridX * BLOCK_SIZE;
+    const by = obj.gridY * BLOCK_SIZE;
+
+    if (obj.type === 'block') {
+      ctx.fillStyle = '#1c2d54';
+      ctx.strokeStyle = '#5ce1e6';
+      ctx.lineWidth = 2;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+    } else if (obj.type === 'slope') {
+      ctx.fillStyle = '#1c2d54';
+      ctx.strokeStyle = '#5ce1e6';
+      ctx.lineWidth = 2;
+      drawSlope(ctx, bx, by, bw, bh, obj.rot || 0);
+    } else if (obj.type === 'spike' || obj.type === 'small_spike') {
+      drawSpike(ctx, bx, by, bw, bh, obj.rot || 0, obj.type === 'small_spike');
+    } else if (obj.type.startsWith('orb_')) {
+      drawOrb(ctx, bx, by, bw, bh, obj.type, obj.used, obj.bufferable);
+    } else if (obj.type === 'portal') {
+      drawPortal(ctx, bx, by, bw, bh, obj.portalMode);
+    } else if (obj.type === 'gravity_portal') {
+      drawGravityPortal(ctx, bx, by, bw, bh, obj.gravityDir);
+    } else if (obj.type === 'speed') {
+      ctx.fillStyle = 'rgba(255, 159, 67, 0.4)';
+      ctx.strokeStyle = '#ff9f43';
+      ctx.lineWidth = 2;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`⚡${obj.speedVal||3}x`, bx + bw / 2, by + bh / 2);
+    }
+
+    if (inEditor && selectedObject === obj) {
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx - 3, by - 3, bw + 6, bh + 6);
+    }
+  }
+
+  // Trail
+  if (trail.length > 1 && !inEditor) {
+    ctx.beginPath();
+    ctx.moveTo(trail[0].x, trail[0].y);
+    for (let i = 1; i < trail.length; i++) {
+      ctx.lineTo(trail[i].x, trail[i].y);
+    }
+    ctx.strokeStyle = '#5ce1e6';
+    ctx.lineWidth = mode === 'wave' ? 4 : 2;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#5ce1e6';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Player Rendering
+  if(player && playing && !inEditor){
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    if (mode === 'cube') {
+      ctx.rotate(player.rotation);
+      ctx.fillStyle = '#00cec9';
+      ctx.fillRect(-player.size, -player.size, player.size * 2, player.size * 2);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-player.size, -player.size, player.size * 2, player.size * 2);
+
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
+    } else if (mode === 'robot') {
+      ctx.rotate(player.rotation);
+      ctx.fillStyle = '#e74c3c';
+      ctx.fillRect(-player.size, -player.size, player.size * 2, player.size * 2);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-player.size, -player.size, player.size * 2, player.size * 2);
+
+      ctx.fillStyle = '#f1c40f';
+      ctx.fillRect(-player.size * 0.6, -player.size * 0.5, player.size * 1.2, player.size * 0.4);
+      ctx.fillStyle = '#2c3e50';
+      ctx.fillRect(-player.size * 0.7, player.size * 0.4, player.size * 0.5, player.size * 0.6);
+      ctx.fillRect(player.size * 0.2, player.size * 0.4, player.size * 0.5, player.size * 0.6);
+    } else if (mode === 'ufo') {
+      ctx.rotate(player.rotation * 0.3);
+      ctx.fillStyle = 'rgba(92, 225, 230, 0.7)';
+      ctx.beginPath();
+      ctx.arc(0, -2 * player.gravityDir, player.size * 0.7, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+
+      ctx.fillStyle = '#2ecc71';
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * player.gravityDir, player.size * 1.3, player.size * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (mode === 'ball') {
+      ctx.rotate(player.rotation);
+      const bs = player.size;
+
+      // Gear-style nubs peeking from behind the body
+      ctx.fillStyle = '#c9960a';
+      const nubCount = 8;
+      for (let i = 0; i < nubCount; i++) {
+        const a = (i / nubCount) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * bs * 0.92, Math.sin(a) * bs * 0.92, bs * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Main spherical body with shading
+      const ballGrad = ctx.createRadialGradient(-bs * 0.3, -bs * 0.35, bs * 0.15, 0, 0, bs);
+      ballGrad.addColorStop(0, '#fff9c4');
+      ballGrad.addColorStop(0.55, '#f1c40f');
+      ballGrad.addColorStop(1, '#c9960a');
+      ctx.fillStyle = ballGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, bs * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7a5c00';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Single centered eye
+      ctx.fillStyle = '#2c2c2c';
+      ctx.beginPath();
+      ctx.arc(bs * 0.05, 0, bs * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(bs * 0.18, -bs * 0.12, bs * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(-bs * 0.32, -bs * 0.35, bs * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else if (mode === 'spider') {
+      ctx.rotate(player.rotation);
+      const ss = player.size;
+
+      // Jointed, bent legs — three per side
+      ctx.strokeStyle = '#1c1130';
+      ctx.lineWidth = ss * 0.22;
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const t = (i - 1) * 0.6; // spread front-to-back along the body
+          const hipX = t * ss * 0.75;
+          const hipY = side * ss * 0.35;
+          const kneeX = hipX + t * ss * 0.35 * (t === 0 ? 1 : Math.sign(t));
+          const kneeY = side * ss * 1.15;
+          const footX = kneeX + (t === 0 ? 0 : Math.sign(t) * ss * 0.45);
+          const footY = side * ss * 1.7;
+          ctx.beginPath();
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+        }
+      }
+
+      // Diamond-shaped body
+      ctx.fillStyle = '#8e44ad';
+      ctx.beginPath();
+      ctx.moveTo(0, -ss * 0.78);
+      ctx.lineTo(ss * 0.85, 0);
+      ctx.lineTo(0, ss * 0.78);
+      ctx.lineTo(-ss * 0.85, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#3d2050';
+      ctx.lineWidth = ss * 0.14;
+      ctx.stroke();
+
+      // Glowing eyes
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath(); ctx.arc(-ss * 0.22, -ss * 0.08, ss * 0.16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ss * 0.22, -ss * 0.08, ss * 0.16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-ss * 0.17, -ss * 0.13, ss * 0.06, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ss * 0.27, -ss * 0.13, ss * 0.06, 0, Math.PI * 2); ctx.fill();
+
+    } else if (mode === 'swing') {
+      const vyRatio = Math.max(-1, Math.min(1, (player.vy * player.gravityDir) / GD_PHYSICS.swingMaxSpeed));
+      ctx.rotate(vyRatio * 0.5);
+      const ws = player.size;
+      const flap = vyRatio * 0.5;
+
+      // Flapping wings — angle with vertical speed
+      ctx.fillStyle = '#c44569';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-ws * 0.15, -ws * 0.15);
+      ctx.lineTo(-ws * 1.3, -ws * 0.9 - flap * ws * 0.5);
+      ctx.lineTo(-ws * 0.55, -ws * 0.05);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-ws * 0.15, ws * 0.15);
+      ctx.lineTo(-ws * 1.3, ws * 0.9 - flap * ws * 0.5);
+      ctx.lineTo(-ws * 0.55, ws * 0.05);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Nosecone body
+      const bodyGrad = ctx.createRadialGradient(ws * 0.2, -ws * 0.2, ws * 0.1, 0, 0, ws * 1.1);
+      bodyGrad.addColorStop(0, '#ff8fb3');
+      bodyGrad.addColorStop(1, '#e84393');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(ws * 1.15, 0);
+      ctx.lineTo(ws * 0.2, -ws * 0.85);
+      ctx.lineTo(-ws * 0.6, -ws * 0.35);
+      ctx.lineTo(-ws * 0.6, ws * 0.35);
+      ctx.lineTo(ws * 0.2, ws * 0.85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Eye
+      ctx.fillStyle = '#2c2c2c';
+      ctx.beginPath();
+      ctx.arc(ws * 0.35, 0, ws * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(ws * 0.45, -ws * 0.08, ws * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else {
+      const angle = mode === 'wave' ? (holding ? -Math.PI / 4 * player.gravityDir : Math.PI / 4 * player.gravityDir) : Math.atan2(player.vy, 500);
+      ctx.rotate(angle);
+
+      ctx.fillStyle = '#fff36a';
+      ctx.beginPath();
+      ctx.moveTo(18,0); ctx.lineTo(-12,-11); ctx.lineTo(-12,11);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = '#ff9f43';
+      ctx.fillRect(-8,-3,8,6);
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // Borders
+  ctx.fillStyle = '#273d72';
+  ctx.fillRect(0, 0, W, BORDER_HEIGHT);
+  ctx.fillRect(0, H - BORDER_HEIGHT, W, BORDER_HEIGHT);
+}
+
+function loop(t){
+  const dt = Math.min((t - last) / 1000 || 0, .033);
+  last = t;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
